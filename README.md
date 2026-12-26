@@ -30,12 +30,19 @@ Um aplicativo desktop em português do Brasil que apresenta uma imagem como webc
 
 ## Uso
 
-1. Baixe o [CameraVirtual-Setup.exe](https://github.com/pedrohygorveras/virtual-camera/releases/latest/download/CameraVirtual-Setup.exe), instale e abra a Câmera Virtual. Não é preciso clonar o repositório.
-2. Importe uma imagem, ajuste e clique em **Iniciar câmera**.
+1. Clone o repositório (cerca de 92 MB) e execute o instalador:
+
+```powershell
+git clone https://github.com/pedrohygorveras/virtual-camera.git
+cd virtual-camera
+.\dist\installer\CameraVirtual-Setup.exe
+```
+
+2. Abra a Câmera Virtual, importe uma imagem, ajuste e clique em **Iniciar câmera**.
 3. Para animar um avatar, abra a aba **Animar**, confirme que a imagem é um avatar ou personagem, ligue **Animar rosto** e escolha o modo. A tecla **A** liga e desliga, e **Restaurar animação** volta os controles ao padrão sem mudar o modo.
 4. No programa que vai usar a câmera, escolha **Câmera Virtual (Câmera Virtual do Windows)**.
 
-O instalador não tem assinatura digital, então o Windows pode mostrar um aviso do SmartScreen.
+O instalador não tem assinatura digital, então o Windows pode mostrar um aviso do SmartScreen. Para continuar, clique em **Mais informações** e em **Executar assim mesmo**.
 
 ## Tecnologias
 
@@ -143,7 +150,8 @@ Ficam em `%LOCALAPPDATA%\CameraVirtual`: `library` (cópias, miniaturas, rostos 
 | `tests` | Testes automatizados e roteiros com a câmera real |
 | `scripts` | Compilação, ícone, instalador e registro de desenvolvimento |
 | `docs` | `PROGRESSO.md`, com as evidências |
-| `build`, `dist` | Saídas geradas, fora do Git. O instalador é publicado nas Releases do GitHub |
+| `build` | Saídas geradas, fora do Git |
+| `dist/installer` | Instalador pronto, versionado no Git |
 
 ## Instalação e compilação para desenvolver
 

@@ -1,4 +1,6 @@
 node_modules/
 build/
-dist/
+# O instalador vai junto no repositório: quem clona só precisa executá-lo.
+/dist/*
+!/dist/installer/
 *.log
