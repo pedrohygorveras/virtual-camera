@@ -227,5 +227,3 @@ Todas as etapas da versão 1.1.2 foram implementadas. A versão em uso aparece a
 4. Testar em outro computador e por períodos longos; o teste de estabilidade durou 40 segundos.
 5. Testar na tela a pergunta de excluir os dados; só a desinstalação silenciosa, que mantém tudo, foi testada.
 6. Atualizar o Electron. O `npm audit` aponta falhas na versão 39, corrigidas a partir da 41.10. A exposição é menor porque o aplicativo só carrega páginas próprias, com `sandbox` e CSP, mas a troca é recomendada e exige repetir todos os testes. Os demais alertas são de ferramentas de compilação, que não vão no instalador.
-#   v i r t u a l - c a m e r a  
- 
