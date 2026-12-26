@@ -4,7 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { JsonFile } from './json-file.ts';
 import type { Adjustments, FaceAnalysis, ImageFormat, ImportResult, LibraryImage } from './types.ts';
-import { DEFAULT_ADJUSTMENTS, parseFaceAnalysis, sanitizeAdjustments } from './validation.ts';
+import { DEFAULT_ADJUSTMENTS, DEFAULT_IMAGE_PREFIX, isDefaultImage, parseFaceAnalysis, sanitizeAdjustments } from './validation.ts';
 
 // Máquinas de 8 GB: sem cache de imagens decodificadas e poucas threads.
 sharp.cache(false);
@@ -46,6 +46,27 @@ export class Library {
       }
     }
     if (this.images.length > before) await this.save();
+  }
+
+  /**
+   * Garante na biblioteca a imagem de `folder` (o primeiro JPG ou PNG) e devolve o id dela. Arquivo trocado substitui a
+   * padrão anterior e mantém só nome e favorito, porque os ajustes e a confirmação de avatar valiam para a outra imagem.
+   */
+  async ensureDefault(folder: string): Promise<string> {
+    const file = (await readdir(folder)).filter((f) => EXTENSIONS.has(path.extname(f).toLowerCase())).sort()[0];
+    if (!file) throw new Error('Nenhuma imagem padrão na pasta.');
+    const data = await readImage(path.join(folder, file));
+    const id = DEFAULT_IMAGE_PREFIX + sha256(data).slice(0, 16);
+    const old = this.images.filter((i) => isDefaultImage(i.id) && i.id !== id);
+    if (this.get(id) && old.length === 0) return id;
+    if (!this.get(id)) {
+      const image = await this.register(data, file, id);
+      this.images.push({ ...image, name: old[0]?.name ?? 'Avatar padrão', favorite: old[0]?.favorite ?? false });
+    }
+    this.images = this.images.filter((i) => !old.includes(i));
+    await this.save();
+    await Promise.all(old.map((i) => this.deleteFiles(i)));
+    return id;
   }
 
   list(): LibraryImage[] {
@@ -132,13 +153,18 @@ export class Library {
 
   async remove(id: string): Promise<void> {
     const image = this.require(id);
+    if (isDefaultImage(id)) throw new Error('A imagem padrão não pode ser excluída.');
     this.images = this.images.filter((i) => i.id !== id);
     await this.save();
+    await this.deleteFiles(image);
+  }
+
+  private async deleteFiles(image: LibraryImage): Promise<void> {
     await Promise.all([
       this.originalPath(image),
       this.facePath(image),
-      path.join(this.root, 'thumbs', `${id}.webp`),
-      path.join(this.root, 'render', `${id}.webp`),
+      path.join(this.root, 'thumbs', `${image.id}.webp`),
+      path.join(this.root, 'render', `${image.id}.webp`),
     ].map((file) => rm(file, { force: true })));
   }
 

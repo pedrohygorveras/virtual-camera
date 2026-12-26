@@ -17,6 +17,9 @@ extraResources:
   - from: build/native
     to: native
     filter: [camera-host.exe, CameraVirtualSource.dll]
+  - from: default-image
+    to: default-image
+    filter: ['*.png', '*.jpg', '*.jpeg']
   # A licença Apache 2.0 exige distribuir estes textos junto com o MediaPipe.
   - from: node_modules/@mediapipe/tasks-vision
     to: licenses/mediapipe

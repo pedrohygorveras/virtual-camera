@@ -47,9 +47,7 @@ export type FaceStatus = 'single' | 'none' | 'multiple' | 'profile';
 /** Resultado guardado da detecção. `landmarks` traz x, y, z de cada ponto e só vem preenchido com um rosto utilizável. */
 export interface FaceAnalysis { version: number; status: FaceStatus; landmarks: number[] }
 
-export type AnimationMode =
-  | 'relaxed' | 'attentive' | 'agreeing' | 'reading' | 'thinking'
-  | 'smiling' | 'focused' | 'posture' | 'interested' | 'natural';
+export type AnimationMode = 'natural' | 'attentive' | 'thinking' | 'positive';
 
 export interface AnimationSettings {
   enabled: boolean;

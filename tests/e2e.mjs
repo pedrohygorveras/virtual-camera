@@ -61,21 +61,27 @@ const compare = async (page) => {
 
 let { app, page } = await launch();
 try {
-  await page.screenshot({ path: path.join(shots, '1-vazio.png') });
+  await page.screenshot({ path: path.join(shots, '1-inicio.png') });
   check('versão ao lado do nome', await page.locator('header').getByText(`v${JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version}`, { exact: true }).isVisible());
   check('abre no tema escuro por padrão', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(10, 16, 22)');
-  check('estado vazio oferece importar', await page.getByText('Arraste imagens para cá').isVisible());
+  const standard = page.getByRole('option', { name: 'Avatar padrão' });
+  check('primeira abertura já traz o avatar padrão selecionado', await standard.getAttribute('aria-selected') === 'true' && (await page.getByRole('option').count()) === 1);
+  await standard.click({ button: 'right' });
+  check('avatar padrão não oferece excluir', await page.getByRole('menuitem', { name: 'Renomear' }).isVisible() && (await page.getByRole('menuitem', { name: 'Excluir' }).count()) === 0);
+  await page.keyboard.press('Escape');
+  await standard.focus(); await page.keyboard.press('Delete'); await sleep(200);
+  const refused = await page.evaluate(async () => { const [image] = await window.desktop.getLibrary(); return window.desktop.removeImage(image.id).then(() => false, () => true); });
+  check('avatar padrão resiste à tecla Delete e à chamada direta', refused && (await page.locator('dialog').count()) === 0 && (await standard.count()) === 1);
 
   await page.getByRole('button', { name: 'Iniciar câmera' }).click();
   await page.getByRole('button', { name: 'Parar câmera' }).waitFor({ timeout: 20000 });
-  const neutral = probe();
-  check('sem imagem, transmite quadro neutro', neutral && Math.abs(neutral.center[0] - 42) <= 2 && neutral.center[1] - 128 < 5, JSON.stringify(neutral?.center));
+  check('avatar padrão chega à câmera', (await compare(page)) <= 2);
 
   await pick(app, [...fixtures, big, path.join(base, 'falso.png')]);
   await page.keyboard.press('Control+i');
   await page.getByText('3 imagens importadas.').waitFor();
   check('arquivo corrompido recusado com motivo', await page.getByText('falso.png: Arquivo inválido ou corrompido.').isVisible());
-  check('três miniaturas na biblioteca', (await page.getByRole('option').count()) === 3);
+  check('miniaturas na biblioteca', (await page.getByRole('option').count()) === 4);
   await sleep(500);
   await page.screenshot({ path: path.join(shots, '2-ao-vivo.png') });
   check('prévia igual ao que a câmera entrega', (await compare(page)) <= 2);
@@ -150,13 +156,13 @@ try {
   const cdp = await page.context().newCDPSession(page);
   for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x: 600, y: 300, data: { items: [], files: [fixtures[1]], dragOperationsMask: 1 } });
   await page.getByText('Esta imagem já está na biblioteca.').waitFor();
-  check('soltar arquivo repetido avisa e não duplica', (await page.getByRole('option').count()) === 3);
+  check('soltar arquivo repetido avisa e não duplica', (await page.getByRole('option').count()) === 4);
 
   await page.getByRole('option', { name: 'Retrato alto' }).click({ button: 'right' });
   await page.screenshot({ path: path.join(shots, '6-menu.png') });
   await page.getByRole('menuitem', { name: 'Excluir' }).click();
   await page.getByRole('button', { name: 'Excluir', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('[role=option]').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('[role=option]').length === 3);
   check('exclusão com confirmação', true);
 
   await page.getByRole('option', { name: 'Logotipo São João' }).click();

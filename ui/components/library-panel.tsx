@@ -1,6 +1,7 @@
 import { ArrowDownAZ, ArrowDownUp, CalendarDays, Ellipsis, ImagePlus, Pencil, Search, Star, Trash2, X } from 'lucide-react';
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { LibraryImage } from '../../storage/types.ts';
+import { isDefaultImage } from '../../storage/validation.ts';
 import { formatBytes } from '../lib/library-view.ts';
 import type { Studio } from '../lib/use-studio.ts';
 import { Button, IconButton } from './controls.tsx';
@@ -178,7 +179,7 @@ function ItemMenu({ image, x, y, onClose, onRename, onFavorite, onDelete }: Menu
       className="enter fixed z-40 w-48 rounded-lg border border-line bg-surface p-1">
       <button type="button" role="menuitem" className={item} onClick={run(onFavorite)}><Star size={15} />{image.favorite ? 'Remover dos favoritos' : 'Favoritar'}</button>
       <button type="button" role="menuitem" className={item} onClick={run(onRename)}><Pencil size={15} />Renomear</button>
-      <button type="button" role="menuitem" className={`${item} text-danger`} onClick={run(onDelete)}><Trash2 size={15} />Excluir</button>
+      {!isDefaultImage(image.id) && <button type="button" role="menuitem" className={`${item} text-danger`} onClick={run(onDelete)}><Trash2 size={15} />Excluir</button>}
     </div>
   );
 }

@@ -28,80 +28,90 @@ const CHANNELS: Record<Channel, { tau: number; max: number }> = {
 export const POSE_LIMITS = Object.fromEntries(Object.entries(CHANNELS).map(([name, { max }]) => [name, max])) as unknown as Readonly<Pose>;
 const NAMES = Object.keys(CHANNELS) as Channel[];
 
-interface Step { to: Target; hold: number; blink?: boolean }
+/** `ease`: multiplica o tempo de resposta do corpo. Acima de 1 o movimento é mais lento; os olhos não mudam. */
+interface Step { to: Target; hold: number; blink?: boolean; ease?: number }
 type Random = () => number;
 interface Dice { range(min: number, max: number): number; side(): number; chance(p: number): boolean }
 
+/** Acenos que perdem força, cada um com profundidade e duração próprias. */
+function nods(d: Dice, count: number, depth: number, extra: Target): Step[] {
+  const steps: Step[] = [];
+  for (let i = 0; i < count; i++, depth *= d.range(0.6, 0.85)) {
+    steps.push(
+      { to: { ...extra, pitch: depth }, hold: d.range(0.26, 0.4), ease: 1.15 },
+      { to: { ...extra, pitch: -depth * d.range(0.05, 0.2) }, hold: d.range(0.26, 0.42), ease: 1.3 },
+    );
+  }
+  return steps;
+}
+
 const GESTURES = {
-  settle: (d: Dice): Step[] => [{ to: { yaw: d.range(-0.03, 0.03), pitch: d.range(-0.012, 0.018), roll: d.range(-0.012, 0.012) }, hold: d.range(1.5, 3.5) }],
+  /** Movimento lento e pequeno de cabeça, com os olhos firmes na tela. */
+  settle: (d: Dice): Step[] => [{ to: { yaw: d.range(-0.035, 0.035), pitch: d.range(-0.014, 0.02), roll: d.range(-0.018, 0.018) }, hold: d.range(1.6, 3.6), ease: d.range(1.8, 2.8) }],
 
+  /** Os olhos saem da tela por um instante e voltam. */
   glance: (d: Dice): Step[] => {
-    const steps: Step[] = [];
-    for (let i = Math.round(d.range(1, 3)); i > 0; i--) {
-      const gazeX = d.range(-0.32, 0.32);
-      steps.push({ to: { gazeX, gazeY: d.range(-0.12, 0.2), yaw: gazeX * 0.04 }, hold: d.range(0.5, 1.6) });
-    }
-    return steps;
+    const gazeX = d.side() * d.range(0.14, 0.3);
+    return [{ to: { gazeX, gazeY: d.range(-0.08, 0.14), yaw: gazeX * 0.05 }, hold: d.range(0.4, 1), ease: 1.5 }];
   },
 
-  nod: (d: Dice): Step[] => {
-    const steps: Step[] = [];
-    let depth = d.range(0.055, 0.08);
-    for (let i = Math.round(d.range(2, 3)); i > 0; i--, depth *= 0.72) {
-      steps.push({ to: { pitch: depth, smile: 0.12 }, hold: d.range(0.24, 0.32) }, { to: { pitch: -0.012, smile: 0.12 }, hold: d.range(0.22, 0.3) });
-    }
-    return steps;
-  },
-
-  /** Fixações da esquerda para a direita e volta rápida ao começo da linha seguinte. */
-  read: (d: Dice): Step[] => {
-    const steps: Step[] = [];
-    const lines = Math.round(d.range(2, 4));
-    for (let line = 0; line < lines; line++) {
-      const stops = Math.round(d.range(4, 6));
-      for (let i = 0; i < stops; i++) {
-        const gazeX = -0.5 + (i / (stops - 1)) * d.range(0.85, 1);
-        steps.push({ to: { gazeX, gazeY: 0.05 + line * 0.13, yaw: gazeX * 0.03, pitch: 0.008 + line * 0.004 }, hold: d.range(0.2, 0.36), blink: i === 0 && line > 0 && d.chance(0.35) });
-      }
-    }
-    return steps;
-  },
-
-  think: (d: Dice): Step[] => {
-    const side = d.side();
-    const down = d.chance(0.6);
-    const to: Target = { gazeX: side * d.range(0.5, 0.85), gazeY: down ? d.range(0.45, 0.75) : d.range(-0.35, -0.15), yaw: side * 0.045, pitch: down ? 0.035 : -0.015, roll: side * 0.014, furrow: 0.4 };
-    return [{ to, hold: d.range(1.4, 2.8), blink: true }, { to: { furrow: 0.12 }, hold: 0.3, blink: true }];
-  },
-
-  smile: (d: Dice): Step[] => {
-    const smile = d.range(0.7, 1);
-    return [{ to: { smile, squint: 0.35 * smile, raise: 0.12, pitch: -0.008 }, hold: d.range(1.6, 3) }, { to: { smile: smile * 0.4, squint: 0.1 }, hold: 0.7 }];
-  },
-
-  focus: (d: Dice): Step[] => {
-    const side = d.side();
-    return [{ to: { furrow: d.range(0.75, 1), squint: 0.35, lid: 0.1, roll: side * d.range(0.028, 0.042), pitch: 0.022, yaw: side * 0.015, shiftY: 0.01 }, hold: d.range(2.2, 4) }];
-  },
+  acknowledge: (d: Dice): Step[] => nods(d, d.chance(0.35) ? 2 : 1, d.range(0.03, 0.05), {}),
 
   /** A nova posição demora a voltar: é assim que alguém se ajeita na cadeira. */
   posture: (d: Dice): Step[] => {
     const side = d.side();
-    const end: Target = { sway: side * d.range(0.025, 0.045), shiftX: side * d.range(0.03, 0.05), tilt: side * d.range(0.006, 0.014), roll: -side * d.range(0.008, 0.02), yaw: -side * 0.02 };
-    return [{ to: { ...end, lift: 0.035, shiftY: -0.02, pitch: -0.012 }, hold: d.range(0.7, 1.1), blink: d.chance(0.5) }, { to: { ...end, lift: 0.004 }, hold: d.range(2.5, 4.5) }];
+    const end: Target = { sway: side * d.range(0.02, 0.04), shiftX: side * d.range(0.022, 0.045), tilt: side * d.range(0.005, 0.013), roll: -side * d.range(0.006, 0.018), yaw: -side * d.range(0.01, 0.025) };
+    return [
+      { to: { ...end, lift: d.range(0.02, 0.034), shiftY: -0.015, pitch: -0.01 }, hold: d.range(0.8, 1.3), ease: 1.5 },
+      { to: { ...end, lift: 0.004 }, hold: d.range(2.5, 5), ease: 1.8 },
+    ];
   },
 
-  interest: (d: Dice): Step[] => {
+  /** Inclina a cabeça, ergue as sobrancelhas e sustenta o olhar; a sobrancelha relaxa antes da cabeça. */
+  lean: (d: Dice): Step[] => {
     const side = d.side();
-    return [{ to: { raise: d.range(0.75, 1), roll: side * d.range(0.03, 0.045), yaw: side * 0.02, pitch: -0.012, smile: 0.2, shiftY: 0.008 }, hold: d.range(1.3, 2.4) }];
+    const to: Target = { roll: side * d.range(0.03, 0.048), yaw: side * d.range(0.008, 0.028), pitch: d.range(-0.016, 0.008), shiftX: side * d.range(0, 0.018), shiftY: 0.008 };
+    const raise = d.range(0.55, 0.85);
+    return [{ to: { ...to, raise, smile: d.range(0, 0.15) }, hold: d.range(1.1, 2.2), ease: 1.5 }, { to: { ...to, raise: raise * 0.35 }, hold: d.range(1.4, 3.2), ease: 1.7 }];
+  },
+
+  brows: (d: Dice): Step[] => [{ to: { raise: d.range(0.4, 0.75), pitch: d.range(-0.02, -0.006) }, hold: d.range(0.45, 1.1), ease: 1.2 }],
+
+  /** Os olhos saem primeiro e a cabeça vai atrás, devagar, com mais de um ponto de fixação antes de voltar. */
+  ponder: (d: Dice): Step[] => {
+    const side = d.side();
+    const down = d.chance(0.4);
+    const body: Target = { yaw: side * d.range(0.025, 0.055), pitch: down ? d.range(0.015, 0.035) : d.range(-0.028, -0.01), roll: side * d.range(-0.012, 0.024), furrow: d.range(0.3, 0.6), squint: d.range(0.1, 0.25) };
+    const steps: Step[] = [];
+    for (let i = Math.round(d.range(2, 3)); i > 0; i--) {
+      steps.push({ to: { ...body, gazeX: side * d.range(0.42, 0.75), gazeY: down ? d.range(0.3, 0.6) : d.range(-0.5, -0.2) }, hold: d.range(0.7, 1.7), ease: 2.4, blink: steps.length === 0 && d.chance(0.6) });
+    }
+    steps.push({ to: { furrow: body.furrow! * 0.4, roll: body.roll! * 0.5 }, hold: d.range(0.5, 1.2), ease: 2.2, blink: true });
+    return steps;
+  },
+
+  smile: (d: Dice): Step[] => {
+    const smile = d.range(0.5, 0.75);
+    const roll = d.range(-0.022, 0.022);
+    return [
+      { to: { smile, squint: 0.4 * smile, raise: d.range(0.05, 0.2), pitch: d.range(-0.014, 0.004), roll }, hold: d.range(1.8, 3.4), ease: 1.5 },
+      { to: { smile: smile * 0.4, squint: 0.1, roll: roll * 0.5 }, hold: d.range(0.7, 1.4), ease: 2.2 },
+    ];
+  },
+
+  agree: (d: Dice): Step[] => {
+    const smile = d.range(0.2, 0.5);
+    const extra: Target = { smile, squint: smile * 0.35, roll: d.range(-0.012, 0.012) };
+    return [...nods(d, Math.round(d.range(1.5, 3.4)), d.range(0.05, 0.075), extra), { to: extra, hold: d.range(0.5, 1.3), ease: 1.8 }];
   },
 } satisfies Record<string, (dice: Dice) => Step[]>;
 type Gesture = keyof typeof GESTURES;
 
 interface Behavior {
-  /** Expressão de fundo, mantida entre os gestos. */
+  /** Expressão de fundo, mantida entre os gestos. Oscila de leve, para não parecer uma máscara. */
   base: Target;
-  gestures: readonly Gesture[];
+  /** Peso de cada gesto no sorteio. O mesmo gesto nunca sai duas vezes seguidas. */
+  gestures: Partial<Record<Gesture, number>>;
   /** Intervalo entre gestos, em segundos. */
   gap: readonly [number, number];
   /** Quanto a cabeça oscila sozinha. */
@@ -111,27 +121,23 @@ interface Behavior {
 }
 
 const BEHAVIORS: Record<AnimationMode, Behavior> = {
-  relaxed: { base: { lid: 0.05 }, gestures: ['settle'], gap: [3, 7], drift: 1, strength: [0.7, 1] },
-  attentive: { base: { raise: 0.14, squint: 0.08 }, gestures: ['glance'], gap: [1, 3.2], drift: 0.6, strength: [0.7, 1] },
-  agreeing: { base: { smile: 0.08 }, gestures: ['nod'], gap: [2, 5], drift: 0.7, strength: [0.7, 1] },
-  reading: { base: { squint: 0.08 }, gestures: ['read'], gap: [0.4, 1.6], drift: 0.6, strength: [0.85, 1] },
-  thinking: { base: {}, gestures: ['think'], gap: [2.5, 5.5], drift: 0.8, strength: [0.75, 1] },
-  smiling: { base: { smile: 0.1 }, gestures: ['smile'], gap: [2.5, 6], drift: 0.8, strength: [0.7, 1] },
-  focused: { base: { furrow: 0.25, squint: 0.12 }, gestures: ['focus'], gap: [1.5, 4], drift: 0.6, strength: [0.75, 1] },
-  posture: { base: {}, gestures: ['posture'], gap: [2, 5], drift: 0.9, strength: [0.7, 1] },
-  interested: { base: { raise: 0.1 }, gestures: ['interest'], gap: [2, 5], drift: 0.7, strength: [0.75, 1] },
-  natural: { base: { raise: 0.05 }, gestures: ['settle', 'glance', 'nod', 'read', 'think', 'smile', 'focus', 'posture', 'interest'], gap: [1.2, 4.5], drift: 0.9, strength: [0.55, 1] },
+  natural: { base: { lid: 0.04 }, gestures: { settle: 5, posture: 2, acknowledge: 1, glance: 1 }, gap: [2, 5.5], drift: 1, strength: [0.7, 1] },
+  attentive: { base: { raise: 0.2, squint: 0.06 }, gestures: { lean: 5, brows: 2, acknowledge: 2, settle: 1 }, gap: [1.2, 3.6], drift: 0.7, strength: [0.75, 1] },
+  thinking: { base: { furrow: 0.14, squint: 0.06 }, gestures: { ponder: 6, settle: 2, posture: 1 }, gap: [1.2, 3.4], drift: 0.9, strength: [0.75, 1] },
+  positive: { base: { smile: 0.24, squint: 0.08, raise: 0.06 }, gestures: { smile: 4, agree: 4, settle: 1, posture: 1 }, gap: [1.4, 4], drift: 0.85, strength: [0.75, 1] },
 };
 
 const BLINK = { close: 0.075, hold: 0.035, open: 0.17 };
 /** O intervalo escolhido varia nesta faixa, para não parecer um relógio. Nem um gesto que pede piscada fura o mínimo. */
 export const BLINK_VARIATION = [0.7, 1.3] as const;
+/** Ritmo da volta ao repouso, mais lento que o gesto. */
+const REST_EASE = 2;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export const NEUTRAL_POSE: Readonly<Pose> = Object.fromEntries(NAMES.map((n) => [n, 0])) as unknown as Pose;
 
 /**
- * Mecanismo único dos dez comportamentos: cada modo só escolhe alvos, e molas criticamente amortecidas levam o
+ * Mecanismo único dos quatro comportamentos: cada modo só escolhe alvos, e molas criticamente amortecidas levam o
  * rosto até eles. Por isso trocar de modo ou desligar no meio de um gesto nunca causa salto.
  */
 export class FaceAnimator {
@@ -141,6 +147,11 @@ export class FaceAnimator {
   private readonly dice: Dice;
   private readonly phases: number[];
   private steps: Step[] = [];
+  /** Ponto de repouso da cabeça, sorteado a cada gesto: ela nunca volta exatamente ao mesmo lugar. */
+  private stance: Target = {};
+  private ease = REST_EASE;
+  /** Pequeno salto dos olhos em torno do ponto que observam. */
+  private readonly saccade = { x: 0, y: 0, wait: 1 };
   private strength = 1;
   private wait = 0.6;
   private last: Gesture | null = null;
@@ -168,6 +179,8 @@ export class FaceAnimator {
       this.steps = [];
       this.wait = 0.35; // a mudança de modo aparece logo na prévia
       this.last = null;
+      this.stance = {};
+      this.ease = REST_EASE;
     }
     // Encurtar o intervalo vale já, sem esperar a piscada que estava marcada.
     this.blinkAt = Math.min(this.blinkAt, settings.blinkInterval * BLINK_VARIATION[1]);
@@ -192,8 +205,8 @@ export class FaceAnimator {
     const amount = intensity / 100;
     for (const name of NAMES) {
       const { tau, max } = CHANNELS[name];
-      const goal = ((behavior.base[name] ?? 0) + (target[name] ?? 0) * this.strength) * amount;
-      this.spring(name, Math.min(max, Math.max(-max, goal)), name.startsWith('gaze') ? dt : dt * pace, tau);
+      const goal = ((behavior.base[name] ?? 0) + (this.stance[name] ?? 0) + (target[name] ?? 0) * this.strength) * amount;
+      this.spring(name, Math.min(max, Math.max(-max, goal)), name.startsWith('gaze') ? dt : (dt * pace) / this.ease, tau);
     }
     return this.compose(behavior, dt, dt * calm, amount);
   }
@@ -204,19 +217,30 @@ export class FaceAnimator {
       step.hold -= dt;
       if (step.hold > 0) return step.to;
       this.steps.shift();
-      if (this.steps[0]?.blink) this.startBlink();
-      if (this.steps[0]) return this.steps[0].to;
+      if (this.steps[0]) return this.begin(this.steps[0]);
       this.wait = this.dice.range(...behavior.gap) / frequency;
+      this.stance = { yaw: this.dice.range(-0.016, 0.016), pitch: this.dice.range(-0.007, 0.007), roll: this.dice.range(-0.01, 0.01), shiftX: this.dice.range(-0.01, 0.01), sway: this.dice.range(-0.006, 0.006) };
+      this.ease = REST_EASE;
       return {};
     }
     this.wait -= dt;
     if (this.wait > 0) return {};
-    const options = behavior.gestures.filter((g) => behavior.gestures.length === 1 || g !== this.last);
-    this.last = options[Math.min(options.length - 1, Math.floor(this.dice.range(0, options.length)))]!;
+    this.last = this.pick(behavior);
     this.strength = this.dice.range(...behavior.strength);
     this.steps = GESTURES[this.last](this.dice);
-    if (this.steps[0]!.blink) this.startBlink();
-    return this.steps[0]!.to;
+    return this.begin(this.steps[0]!);
+  }
+
+  private begin(step: Step): Target {
+    this.ease = step.ease ?? 1;
+    if (step.blink) this.startBlink();
+    return step.to;
+  }
+
+  private pick(behavior: Behavior): Gesture {
+    const options = (Object.entries(behavior.gestures) as [Gesture, number][]).filter(([name]) => name !== this.last);
+    let ticket = this.dice.range(0, options.reduce((sum, [, weight]) => sum + weight, 0));
+    return (options.find(([, weight]) => (ticket -= weight) < 0) ?? options[0]!)[0];
   }
 
   /** Solução exata da mola criticamente amortecida: estável com qualquer intervalo entre quadros. */
@@ -270,9 +294,13 @@ export class FaceAnimator {
     pose.shiftX += 0.006 * drift * noise(4, 0.07);
     pose.shiftY -= 0.008 * breath;
     pose.lift += 0.016 * breath;
+    // A expressão de fundo respira junto: um valor fixo por muito tempo parece máscara.
+    for (const [i, name] of (['smile', 'raise', 'furrow', 'squint'] as const).entries()) pose[name] += (behavior.base[name] ?? 0) * amount * 0.35 * noise(i * 2, 0.08);
+    this.saccade.wait -= dt;
+    if (this.saccade.wait <= 0) Object.assign(this.saccade, { x: this.dice.range(-0.045, 0.045), y: this.dice.range(-0.03, 0.03), wait: this.dice.range(0.5, 2.4) });
     // Os olhos continuam na tela enquanto a cabeça se mexe.
-    pose.gazeX += 0.02 * noise(7, 0.5) - 2.6 * pose.yaw;
-    pose.gazeY += 0.02 * noise(2, 0.45) - 2.6 * pose.pitch;
+    pose.gazeX += this.saccade.x * Math.min(1, amount) + 0.01 * noise(7, 0.5) - 2.6 * pose.yaw;
+    pose.gazeY += this.saccade.y * Math.min(1, amount) + 0.01 * noise(2, 0.45) - 2.6 * pose.pitch;
     for (const name of NAMES) {
       const { max } = CHANNELS[name];
       pose[name] = Math.min(max, Math.max(-max, pose[name])) * smooth(this.presence);

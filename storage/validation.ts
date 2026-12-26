@@ -4,9 +4,8 @@ export const RESOLUTIONS: readonly Resolution[] = [480, 720, 1080];
 export const ASPECTS: readonly Aspect[] = ['16:9', '4:3', '1:1'];
 export const FPS_OPTIONS: readonly Fps[] = [15, 24, 30, 60];
 
-export const ANIMATION_MODES: readonly AnimationMode[] = [
-  'relaxed', 'attentive', 'agreeing', 'reading', 'thinking', 'smiling', 'focused', 'posture', 'interested', 'natural',
-];
+/** Modos de versões antigas que não existem mais viram o padrão ao ler as configurações. */
+export const ANIMATION_MODES: readonly AnimationMode[] = ['natural', 'attentive', 'thinking', 'positive'];
 export const ANIMATION_LIMITS = { intensity: [0, 150], frequency: [50, 200], speed: [50, 150], blinkInterval: [3, 30], blinkSpeed: [50, 150] } as const;
 export const DEFAULT_ANIMATION: Readonly<AnimationSettings> = { enabled: false, mode: 'natural', intensity: 100, frequency: 100, speed: 100, blinkInterval: 9, blinkSpeed: 100 };
 
@@ -24,6 +23,11 @@ export function fromScale(key: AnimationControl, shown: number): number {
 /** Mudou o modelo ou a regra de detecção: aumente, e as imagens são analisadas de novo. */
 export const FACE_VERSION = 1;
 export const LANDMARK_COUNT = 478;
+
+/** A imagem padrão leva parte do hash no id: trocar o arquivo renova miniatura, cache e detecção de rosto. */
+export const DEFAULT_IMAGE_PREFIX = 'default-';
+/** Imagem que vem com o aplicativo e não pode ser excluída. */
+export const isDefaultImage = (id: string): boolean => id.startsWith(DEFAULT_IMAGE_PREFIX);
 
 export const DEFAULT_ADJUSTMENTS: Readonly<Adjustments> = {
   mode: 'fill',

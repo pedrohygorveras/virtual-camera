@@ -56,50 +56,62 @@ describe('comportamentos', () => {
   });
 
   it('cada modo faz o movimento que o nome promete', () => {
-    const run = Object.fromEntries(ANIMATION_MODES.map((mode) => [mode, record({ mode })])) as Record<AnimationMode, Pose[]>;
-    expect(span(run.relaxed, 'lift')).toBeGreaterThan(0.01); // respiração
-    expect(peak(run.relaxed, 'smile') + peak(run.relaxed, 'raise') + peak(run.relaxed, 'furrow')).toBe(0);
-    expect(span(run.attentive, 'gazeX')).toBeGreaterThan(0.3);
-    expect(peak(run.attentive, 'raise')).toBeGreaterThan(0.1);
-    expect(rises(run.agreeing, 'pitch', 0.03)).toBeGreaterThan(20); // vários acenos por minuto
-    expect(span(run.reading, 'gazeX')).toBeGreaterThan(0.8);
-    expect(span(run.reading, 'yaw')).toBeLessThan(0.08); // lê com os olhos, não com a cabeça
-    expect(peak(run.thinking, 'gazeY')).toBeGreaterThan(0.35);
-    expect(peak(run.thinking, 'furrow')).toBeGreaterThan(0.2);
-    expect(peak(run.smiling, 'smile')).toBeGreaterThan(0.6);
-    expect(Math.min(...run.smiling.slice(FPS * 2).map((p) => p.smile))).toBeLessThan(0.2); // relaxa entre sorrisos
-    expect(peak(run.focused, 'furrow')).toBeGreaterThan(0.7);
-    expect(span(run.focused, 'roll')).toBeGreaterThan(0.03);
-    expect(span(run.posture, 'sway')).toBeGreaterThan(0.03);
-    expect(span(run.posture, 'tilt')).toBeGreaterThan(0.01);
-    expect(peak(run.interested, 'raise')).toBeGreaterThan(0.7);
-    expect(span(run.interested, 'roll')).toBeGreaterThan(0.03);
+    const run = Object.fromEntries(ANIMATION_MODES.map((mode) => [mode, [1, 2, 3].flatMap((seed) => record({ mode }, 90, seed))])) as Record<AnimationMode, Pose[]>;
+    const mean = (mode: AnimationMode, name: keyof Pose) => run[mode].reduce((sum, p) => sum + p[name], 0) / run[mode].length;
+    expect(span(run.natural, 'lift')).toBeGreaterThan(0.01); // respiração
+    expect(span(run.natural, 'yaw')).toBeGreaterThan(0.03);
+    expect(peak(run.natural, 'smile') + peak(run.natural, 'raise') + peak(run.natural, 'furrow')).toBe(0); // relaxada
+    // Olhar estável: na maior parte do tempo os olhos seguem a tela, já descontado o giro da cabeça.
+    const steady = (mode: AnimationMode) => run[mode].filter((p) => Math.abs(p.gazeX + 2.6 * p.yaw) < 0.12).length / run[mode].length;
+    expect(steady('natural')).toBeGreaterThan(0.9);
+    expect(steady('attentive')).toBeGreaterThan(0.9);
+    expect(steady('thinking')).toBeLessThan(0.8);
+    expect(peak(run.attentive, 'raise')).toBeGreaterThan(0.6);
+    expect(Math.min(...run.attentive.slice(FPS * 2).map((p) => p.raise))).toBeLessThan(0.3); // não congela a sobrancelha no alto
+    expect(span(run.attentive, 'roll')).toBeGreaterThan(0.06); // inclina para os dois lados
+    expect(span(run.thinking, 'gazeX')).toBeGreaterThan(0.8);
+    expect(span(run.thinking, 'gazeY')).toBeGreaterThan(0.5);
+    expect(peak(run.thinking, 'furrow')).toBeGreaterThan(0.4);
+    expect(peak(run.positive, 'smile')).toBeGreaterThan(0.6);
+    expect(mean('positive', 'smile')).toBeGreaterThan(0.2);
+    expect(rises(run.positive, 'pitch', 0.03)).toBeGreaterThan(15); // acenos em 4,5 minutos
   });
 
-  it('o modo combinado passa por todos os tipos de movimento', () => {
-    const poses = [1, 2, 3].flatMap((seed) => record({ mode: 'natural' }, 200, seed));
-    for (const [name, level] of [['smile', 0.4], ['raise', 0.4], ['furrow', 0.4], ['sway', 0.015], ['pitch', 0.035], ['gazeX', 0.4]] as const) expect(peak(poses, name), name).toBeGreaterThan(level);
+  it.each(ANIMATION_MODES)('%s: varia, sem repetir a mesma sequência nem parar', (mode) => {
+    const poses = record({ mode }, 240);
+    // Compara a trajetória da cabeça com ela mesma atrasada: um ciclo fixo daria correlação perto de 1.
+    const yaw = poses.map((p) => p.yaw + p.roll + p.pitch);
+    const average = yaw.reduce((a, b) => a + b, 0) / yaw.length;
+    const wave = yaw.map((v) => v - average);
+    const power = wave.reduce((a, b) => a + b * b, 0) / wave.length;
+    for (let lag = 5 * FPS; lag <= 60 * FPS; lag += 5) {
+      let sum = 0;
+      for (let i = lag; i < wave.length; i++) sum += wave[i]! * wave[i - lag]!;
+      expect(sum / (wave.length - lag) / power, `atraso de ${lag / FPS} s`).toBeLessThan(0.6);
+    }
+    // Nenhum trecho de um segundo fica congelado.
+    for (let i = FPS * 2; i + FPS < poses.length; i += FPS) expect(NAMES.reduce((sum, name) => sum + span(poses.slice(i, i + FPS), name), 0)).toBeGreaterThan(0.003);
   });
 
   it('intensidade, frequência e velocidade mudam o resultado', () => {
-    expect(peak(record({ mode: 'smiling', intensity: 40 }), 'smile')).toBeLessThan(peak(record({ mode: 'smiling' }), 'smile') * 0.6);
-    const nods = (change: Partial<AnimationSettings>) => rises(record({ mode: 'agreeing', ...change }, 300), 'pitch', 0.03);
+    expect(peak(record({ mode: 'positive', intensity: 40 }), 'smile')).toBeLessThan(peak(record({ mode: 'positive' }), 'smile') * 0.6);
+    const nods = (change: Partial<AnimationSettings>) => [1, 2, 3, 4].reduce((sum, seed) => sum + rises(record({ mode: 'positive', ...change }, 300, seed), 'pitch', 0.03), 0);
     expect(nods({ frequency: 200 })).toBeGreaterThan(nods({ frequency: 50 }) * 1.5);
-    const fastest = (speed: number) => { const p = record({ mode: 'agreeing', speed }); return Math.max(...p.slice(1).map((v, i) => Math.abs(v.pitch - p[i]!.pitch))); };
+    const fastest = (speed: number) => { const p = record({ mode: 'positive', speed }); return Math.max(...p.slice(1).map((v, i) => Math.abs(v.pitch - p[i]!.pitch))); };
     expect(fastest(150)).toBeGreaterThan(fastest(50) * 1.3);
   });
 
   it('intervalo e velocidade da piscada obedecem aos controles, sem depender dos outros', () => {
-    const count = (change: Partial<AnimationSettings>) => rises(record({ mode: 'relaxed', ...change }, 300), 'lid', 0.7);
+    const count = (change: Partial<AnimationSettings>) => rises(record({ mode: 'natural', ...change }, 300), 'lid', 0.7);
     expect(count({ blinkInterval: 4 })).toBeGreaterThan(60);
     expect(count({ blinkInterval: 20 })).toBeLessThan(20);
-    expect(count({ frequency: 200, speed: 150 })).toBe(count({}));
-    const closing = (blinkSpeed: number) => record({ mode: 'relaxed', blinkSpeed }, 300).filter((p) => p.lid > 0.2).length;
+    expect(Math.abs(count({ frequency: 200, speed: 150 }) - count({}))).toBeLessThanOrEqual(3); // só o sorteio muda
+    const closing = (blinkSpeed: number) => record({ mode: 'natural', blinkSpeed }, 300).filter((p) => p.lid > 0.2).length;
     expect(closing(50)).toBeGreaterThan(closing(150) * 2);
     // Encurtar o intervalo vale na hora.
-    const animator = new FaceAnimator(settings({ mode: 'relaxed', blinkInterval: 30 }), seeded(1));
+    const animator = new FaceAnimator(settings({ mode: 'natural', blinkInterval: 30 }), seeded(1));
     for (let i = 0; i < 10 * FPS; i++) animator.update(1 / FPS);
-    animator.configure(settings({ mode: 'relaxed', blinkInterval: 3 }));
+    animator.configure(settings({ mode: 'natural', blinkInterval: 3 }));
     expect(peak(Array.from({ length: 5 * FPS }, () => animator.update(1 / FPS)), 'lid')).toBeGreaterThan(0.7);
   });
 
@@ -107,14 +119,14 @@ describe('comportamentos', () => {
     expect([0, 50, 100].map((n) => fromScale('intensity', n))).toEqual([0, 100, 150]);
     expect([0, 50, 100].map((n) => fromScale('frequency', n))).toEqual([50, 100, 200]);
     for (let n = 0; n <= 100; n++) expect(toScale('frequency', fromScale('frequency', n))).toBeCloseTo(n);
-    expect(peak(record({ mode: 'smiling', intensity: 0 }), 'smile')).toBe(0);
+    expect(peak(record({ mode: 'positive', intensity: 0 }), 'smile')).toBe(0);
   });
 
   it('trocar de modo não dá salto, e desligar volta ao rosto original', () => {
-    const animator = new FaceAnimator(settings({ mode: 'smiling' }), seeded(5));
+    const animator = new FaceAnimator(settings({ mode: 'positive' }), seeded(5));
     let previous = animator.update(0);
     for (let i = 0; i < 900; i++) {
-      if (i % 45 === 0) animator.configure(settings({ mode: ANIMATION_MODES[(i / 45) % 10]! }));
+      if (i % 45 === 0) animator.configure(settings({ mode: ANIMATION_MODES[(i / 45) % ANIMATION_MODES.length]! }));
       const pose = animator.update(1 / FPS);
       for (const name of ['yaw', 'pitch', 'roll', 'smile', 'raise', 'furrow', 'sway'] as const) {
         expect(Math.abs(pose[name] - previous[name]), name).toBeLessThan(POSE_LIMITS[name] * 0.32);
@@ -222,5 +234,9 @@ describe('persistência da detecção', () => {
     expect(parseFaceAnalysis({ version: FACE_VERSION, status: 'multiple', landmarks: [1, 2] })).toEqual({ version: FACE_VERSION, status: 'multiple', landmarks: [] });
     expect(sanitizeSettings({ animation: { enabled: 1, mode: 'x', intensity: 999, speed: 0, blinkInterval: 1 } }).animation).toEqual({ enabled: false, mode: 'natural', intensity: 150, frequency: 100, speed: 50, blinkInterval: 3, blinkSpeed: 100 });
     expect(sanitizeSettings({}).animation).toEqual(DEFAULT_ANIMATION);
+    expect(DEFAULT_ANIMATION.mode).toBe('natural');
+    // Modos da versão 1.1: os removidos viram Escuta natural, sem perder os controles.
+    for (const mode of ['relaxed', 'agreeing', 'reading', 'smiling', 'focused', 'posture', 'interested']) expect(sanitizeSettings({ animation: { enabled: true, mode, intensity: 80 } }).animation).toMatchObject({ enabled: true, mode: 'natural', intensity: 80 });
+    for (const mode of ANIMATION_MODES) expect(sanitizeSettings({ animation: { mode } }).animation.mode).toBe(mode);
   });
 });

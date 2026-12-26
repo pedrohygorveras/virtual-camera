@@ -1,21 +1,18 @@
-import { LoaderCircle, RotateCw } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Check, LoaderCircle, RotateCw } from 'lucide-react';
 import type { AnimationMode } from '../../storage/types.ts';
 import { ANIMATION_LIMITS, ANIMATION_MODES, DEFAULT_ANIMATION, fromScale, toScale } from '../../storage/validation.ts';
 import type { FaceState, Studio } from '../lib/use-studio.ts';
 import { Button, Slider, Switch } from './controls.tsx';
 
+/** As miniaturas saem de scripts/mode-previews.mjs, com o mesmo render da câmera. */
 const MODES: Record<AnimationMode, { label: string; tip: string }> = {
-  relaxed: { label: 'Escuta relaxada', tip: 'Respiração, piscadas e pequenos movimentos da cabeça' },
-  attentive: { label: 'Atenção à conversa', tip: 'Olhar na tela com movimentos discretos dos olhos' },
-  agreeing: { label: 'Concordância', tip: 'Acenos leves com a cabeça' },
-  reading: { label: 'Leitura da tela', tip: 'Os olhos percorrem linhas de texto' },
-  thinking: { label: 'Reflexão', tip: 'Olha para baixo ou para o lado e volta' },
-  smiling: { label: 'Sorriso discreto', tip: 'Sorriso de lábios fechados que relaxa aos poucos' },
-  focused: { label: 'Concentração', tip: 'Franze as sobrancelhas e inclina a cabeça' },
-  posture: { label: 'Ajuste de postura', tip: 'Muda a posição da cabeça, do pescoço e dos ombros' },
-  interested: { label: 'Escuta interessada', tip: 'Ergue as sobrancelhas e inclina a cabeça' },
-  natural: { label: 'Natural combinado', tip: 'Alterna todos os outros com intensidade e intervalos variados' },
+  natural: { label: 'Escuta natural', tip: 'Expressão relaxada, olhar estável e movimentos suaves de cabeça' },
+  attentive: { label: 'Atenção interessada', tip: 'Inclina a cabeça, ergue de leve as sobrancelhas e mantém o olhar atento' },
+  thinking: { label: 'Reflexão', tip: 'Desvia o olhar e move a cabeça devagar, com expressão pensativa' },
+  positive: { label: 'Reação positiva', tip: 'Sorriso discreto e leves acenos de concordância' },
 };
+
 
 const NOTICES: Partial<Record<FaceState['status'], string>> = {
   none: 'Nenhum rosto encontrado. A imagem continua parada.',
@@ -24,12 +21,21 @@ const NOTICES: Partial<Record<FaceState['status'], string>> = {
   failed: 'Não foi possível analisar o rosto. A imagem continua parada.',
 };
 
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3 border-t border-line pt-3">
+      <h3 className="font-semibold text-accent-fg">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 export function AnimatePanel({ studio }: { studio: Studio }) {
   const { selected, face, canAnimate, settings: { animation }, updateAnimation } = studio;
   if (!selected || !face) return <p className="text-muted">Selecione uma imagem para animar.</p>;
   const notice = NOTICES[face.status];
   const scaled = (key: 'intensity' | 'frequency' | 'speed' | 'blinkSpeed') => ({
-    unit: '%', min: 0, max: 100, neutral: 50, value: toScale(key, animation[key]), disabled: !canAnimate,
+    unit: '%', min: 0, max: 100, neutral: 50, fromStart: true, value: toScale(key, animation[key]), disabled: !canAnimate,
     onChange: (shown: number) => updateAnimation({ [key]: fromScale(key, shown) }),
   });
   return (
@@ -43,22 +49,30 @@ export function AnimatePanel({ studio }: { studio: Studio }) {
           É um avatar ou personagem, não a foto de uma pessoa real
         </label>
       )}
-      <Switch label="Animar rosto" tip="Ligar ou desligar (A)" checked={canAnimate && animation.enabled} disabled={!canAnimate} onChange={(enabled) => updateAnimation({ enabled })} />
-      <div role="radiogroup" aria-label="Modo de animação" className={`-mx-1.5 ${canAnimate ? '' : 'opacity-40'}`}>
+      <div className="text-[15px]">
+        <Switch label="Animar rosto" tip="Ligar ou desligar (A)" checked={canAnimate && animation.enabled} disabled={!canAnimate} onChange={(enabled) => updateAnimation({ enabled })} />
+      </div>
+      <div role="radiogroup" aria-label="Modo de animação" className={`grid grid-cols-2 gap-2 border-t border-line pt-3 ${canAnimate ? '' : 'opacity-40'}`}>
         {ANIMATION_MODES.map((mode) => (
           <label key={mode} data-tip={MODES[mode].tip}
-            className="relative flex h-7 items-center rounded-md px-1.5 text-muted transition-colors hover:text-fg has-checked:bg-accent/20 has-checked:text-fg has-focus-visible:outline-2 has-focus-visible:outline-accent">
+            className="group relative flex flex-col overflow-hidden rounded-xl border border-line text-muted transition-colors hover:border-line-strong hover:text-fg has-checked:border-accent has-checked:text-fg has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
             <input type="radio" name="animation-mode" className="absolute inset-0 opacity-0" checked={animation.mode === mode} disabled={!canAnimate} onChange={() => updateAnimation({ mode })} />
-            {MODES[mode].label}
+            <img src={`/modes/${mode}.webp`} alt="" draggable={false} className="pointer-events-none aspect-[8/7] w-full object-cover" />
+            <span className="flex flex-1 items-center justify-center px-0.5 py-1.5 text-center text-[11px] leading-tight font-medium">{MODES[mode].label}</span>
+            <span className="pointer-events-none absolute top-1.5 right-1.5 grid size-5 scale-75 place-items-center rounded-full bg-accent text-white opacity-0 transition group-has-checked:scale-100 group-has-checked:opacity-100"><Check size={13} strokeWidth={3} /></span>
           </label>
         ))}
       </div>
-      <Slider label="Intensidade" {...scaled('intensity')} />
-      <Slider label="Frequência" {...scaled('frequency')} />
-      <Slider label="Velocidade" {...scaled('speed')} />
-      <Slider label="Piscar a cada" unit="s" min={ANIMATION_LIMITS.blinkInterval[0]} max={ANIMATION_LIMITS.blinkInterval[1]} neutral={DEFAULT_ANIMATION.blinkInterval}
-        value={animation.blinkInterval} disabled={!canAnimate} onChange={(blinkInterval) => updateAnimation({ blinkInterval })} />
-      <Slider label="Velocidade da piscada" {...scaled('blinkSpeed')} />
+      <Group title="Movimento">
+        <Slider label="Intensidade" {...scaled('intensity')} />
+        <Slider label="Frequência" {...scaled('frequency')} />
+        <Slider label="Velocidade" {...scaled('speed')} />
+      </Group>
+      <Group title="Piscadas">
+        <Slider label="Piscar a cada" unit="s" min={ANIMATION_LIMITS.blinkInterval[0]} max={ANIMATION_LIMITS.blinkInterval[1]} neutral={DEFAULT_ANIMATION.blinkInterval} fromStart
+          value={animation.blinkInterval} disabled={!canAnimate} onChange={(blinkInterval) => updateAnimation({ blinkInterval })} />
+        <Slider label="Velocidade da piscada" {...scaled('blinkSpeed')} />
+      </Group>
     </>
   );
 }

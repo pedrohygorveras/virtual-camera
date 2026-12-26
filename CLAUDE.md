@@ -28,13 +28,21 @@ Leia o `README.md` antes de qualquer alteração: ele descreve arquitetura, esta
 
 ## Animação facial
 
-- Todo movimento passa por `ui/lib/face/animator.ts`. Modo novo é um item em `GESTURES` e em `BEHAVIORS`, nunca um mecanismo à parte.
+- Todo movimento passa por `ui/lib/face/animator.ts`. Modo novo é um item em `GESTURES` e em `BEHAVIORS`, nunca um mecanismo à parte. São quatro modos, escolhidos pelo usuário em 26/12/2026 no lugar dos dez anteriores, e `natural` é o padrão.
+- Nada de ciclo fixo: gesto novo sorteia amplitude, duração e lado, e usa `ease` acima de 1 para movimento lento.
+- Mudou pose, shader ou avatar de referência: rode `node scripts/mode-previews.mjs` e confira as miniaturas nos dois temas.
 - Piscadas espaçadas: o usuário pediu para evitar piscar demais. O padrão é 9 s e só os controles próprios (`blinkInterval`, `blinkSpeed`) mudam isso, nunca a frequência ou a velocidade dos gestos.
 - Sem fala, sem boca aberta e sem deslocar a imagem inteira. Respeite os limites de `CHANNELS`.
 - A animação é só para avatares e personagens: mantenha a confirmação por imagem.
 - Falha de WebGL ou de detecção nunca pode interromper a transmissão: volte para a imagem parada.
 - Ao atualizar o `@mediapipe/tasks-vision`, confira a remoção das métricas em `vite.config.ts` e a licença. Mudou o modelo ou a regra de detecção, aumente `FACE_VERSION`.
 - Depois de mexer no shader, rode `node tests/animation.mjs`: o rosto neutro precisa sair igual à imagem parada.
+
+## Imagem padrão
+
+- Fica em `default-image` e não pode ser excluída, por decisão do usuário. A troca é só substituir o arquivo: não fixe nome nem formato no código.
+- O id leva parte do hash (`default-…`), para a troca renovar miniatura, cache e rosto detectado.
+- Falha ao carregar essa imagem nunca pode impedir a abertura do aplicativo.
 
 ## Segurança
 

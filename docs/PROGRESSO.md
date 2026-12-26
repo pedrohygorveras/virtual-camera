@@ -35,6 +35,39 @@ Qualidade conferida em quadros ampliados com o avatar de referência e com ele m
 
 Também informados pelo usuário como aprovados em 26/12/2026: uso em outro computador e a pergunta de excluir os dados na desinstalação.
 
+## Quatro modos e painel com miniaturas (1.2.0) em 26/12/2026
+
+Os dez modos deram lugar a Escuta natural (padrão), Atenção interessada, Reflexão e Reação positiva. As medidas da tabela acima são da versão 1.1 e continuam como histórico.
+
+| Verificação | Resultado |
+|---|---|
+| `npm test` | 39 de 39, com teste de que a trajetória da cabeça não se repete em ciclo |
+| `npm run typecheck` | Sem erros |
+| `node tests/e2e.mjs` | Tudo certo, no código de desenvolvimento |
+| `node tests/animation.mjs` no desenvolvimento | 20 de 21: religar após queda do vídeo deu 45 de 60 quadros novos (mínimo do teste: 48) |
+| `node tests/animation.mjs` no aplicativo instalado | Primeira execução 21 de 21; segunda 20 de 21, no mesmo item, com 47 de 60 |
+| Troca dos modos no ar, instalado | 298 e 299 de 300 quadros novos |
+| Painel | Conferido por captura nos temas claro e escuro, em 1320x900 e na janela de 900x700 |
+| Instalação por cima da 1.1.2 | Concluída, versão 1.2.0 registrada |
+
+**Fluidez depois de derrubar o processo de vídeo.** Medida em cinco janelas de 60 quadros, três vezes por versão, alternando: 45 a 59 na versão anterior e 44 a 59 na nova. A oscilação já existia; a causa não foi investigada, e o teste continua podendo falhar nesse item.
+
+A naturalidade do movimento foi conferida em quadros parados da prévia, não em vídeo. `tests/soak.mjs` e `tests/installer.mjs` não foram repetidos nesta versão.
+
+**1.2.1, miniaturas sem fundo.** Saiu a cor atrás do avatar nos cartões. Conferido por captura nos dois temas; `npm test`: 39 de 39; tipos sem erros. Os roteiros com a câmera não foram repetidos, porque só o estilo dos cartões mudou. Instalada por cima da 1.2.0, com a versão 1.2.1 registrada.
+
+## Imagem padrão protegida (1.3.0) em 26/12/2026
+
+| Verificação | Resultado |
+|---|---|
+| `npm test` | 41 de 41, com entrada automática, recusa de exclusão e troca do arquivo |
+| `node tests/e2e.mjs`, desenvolvimento e instalado | Tudo certo nos dois |
+| `node tests/animation.mjs` no desenvolvimento | 20 de 21: 127 de 150 quadros novos (mínimo 128), com outra cópia do aplicativo aberta |
+| `node tests/animation.mjs` no instalado | 21 de 21: 149 de 150 |
+| Instalação por cima da 1.2.1 | Concluída, versão 1.3.0 registrada, instalador com 89,6 MB |
+
+A troca da imagem padrão foi testada em `npm test`, não com um segundo instalador.
+
 ## CPU
 
 O `soak` marca cerca de 7% de um núcleo logo após iniciar. Medindo por janelas de 6 segundos, sem câmera ativa, o uso variou entre 2% e 9% nas primeiras e caiu para 0,1% na última. Com a câmera ativa por mais tempo, não foi medido.

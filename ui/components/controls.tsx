@@ -70,11 +70,13 @@ interface SliderProps {
   step?: number;
   unit: string;
   neutral: number;
+  /** Preenche a barra desde o começo, para valores que só crescem. Sem isso, preenche a partir do padrão. */
+  fromStart?: boolean;
   disabled?: boolean;
   onChange: (value: number) => void;
 }
 
-export function Slider({ label, value, min, max, step = 1, unit, neutral, disabled, onChange }: SliderProps) {
+export function Slider({ label, value, min, max, step = 1, unit, neutral, fromStart, disabled, onChange }: SliderProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const shown = Math.round(value * 10) / 10;
@@ -98,7 +100,7 @@ export function Slider({ label, value, min, max, step = 1, unit, neutral, disabl
         </span>
       </div>
       <input id={id} type="range" className="slider" min={min} max={max} step={step} value={value} disabled={disabled}
-        style={{ '--fill': percent(value), '--origin': percent(neutral) } as React.CSSProperties}
+        style={{ '--fill': percent(value), '--origin': fromStart ? '0%' : percent(neutral) } as React.CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );

@@ -1,5 +1,6 @@
 import { type DragEvent, useEffect, useRef, useState } from 'react';
 import type { LibraryImage } from '../storage/types.ts';
+import { isDefaultImage } from '../storage/validation.ts';
 import { AdjustPanel } from './components/adjust-panel.tsx';
 import { ConfirmDialog, TooltipLayer } from './components/controls.tsx';
 import { CropDialog } from './components/crop-dialog.tsx';
@@ -56,7 +57,7 @@ export function App() {
     const a = selected.adjustments;
     switch (e.key) {
       case 'F2': return run(() => setRenaming(selected.id));
-      case 'Delete': return run(() => setDeleting(selected));
+      case 'Delete': return run(() => { if (selected && !isDefaultImage(selected.id)) setDeleting(selected); });
       case 'f': return run(() => studio.toggleFavorite(selected));
       case 'a': return run(() => studio.canAnimate && studio.updateAnimation({ enabled: !studio.settings.animation.enabled }));
       case 'H': return run(() => studio.adjust({ flipX: !a.flipX }));

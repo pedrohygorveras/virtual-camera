@@ -53,7 +53,9 @@ try {
   await page.getByRole('tab', { name: 'Animar' }).click();
   await page.getByText('É um avatar').waitFor();
   check('acha um rosto e pede a confirmação de avatar', await toggle.isDisabled());
-  const saved = path.join(faces, readdirSync(faces)[0]);
+  // O avatar padrão também é analisado ao abrir; aqui interessam só as imagens importadas.
+  const analysed = () => readdirSync(faces).filter((f) => !f.startsWith('default-'));
+  const saved = path.join(faces, analysed()[0]);
   const stamp = statSync(saved).mtimeMs;
 
   await page.getByRole('option', { name: 'dupla' }).click();
@@ -68,9 +70,9 @@ try {
   const still = await probe(30);
   check('sem rosto: imagem parada transmite', still?.width === 1280 && still.changed === 0);
 
-  await page.getByRole('option', { name: 'avatar' }).click();
+  await page.getByRole('option', { name: 'avatar', exact: true }).click();
   await page.getByText('É um avatar').waitFor();
-  check('detecção vem do disco na segunda vez', statSync(saved).mtimeMs === stamp && readdirSync(faces).length === 3);
+  check('detecção vem do disco na segunda vez', statSync(saved).mtimeMs === stamp && analysed().length === 3);
   await sleep(300);
   const neutral = await probe();
   await page.getByRole('checkbox', { name: /avatar/ }).check();
@@ -81,9 +83,12 @@ try {
   check('animação chega fluida à câmera', moving.changed / moving.frames > 0.85, `${moving.changed} de ${moving.frames} quadros novos a ${moving.fps} FPS`);
   check('o rosto muda e os cantos da imagem não', difference(neutral, moving, [0.4, 0.15, 0.6, 0.6]) > 0.3 && difference(neutral, moving, [0, 0, 0.12, 0.4]) < 1.2, `${difference(neutral, moving, [0.4, 0.15, 0.6, 0.6]).toFixed(2)} contra ${difference(neutral, moving, [0, 0, 0.12, 0.4]).toFixed(2)}`);
 
-  // Troca os dez modos enquanto outro programa recebe a câmera.
+  // Troca os quatro modos, em duas voltas, enquanto outro programa recebe a câmera.
   const watching = probe(300);
-  for (const mode of await page.getByRole('radiogroup', { name: 'Modo de animação' }).getByRole('radio').all()) { await mode.check({ force: true }); await sleep(750); }
+  const modes = await page.getByRole('radiogroup', { name: 'Modo de animação' }).getByRole('radio').all();
+  check('quatro modos, com Escuta natural já escolhida e miniaturas carregadas', modes.length === 4 && await page.getByRole('radio', { name: 'Escuta natural' }).isChecked()
+    && await page.locator('[role=radiogroup] img').evaluateAll((list) => list.length === 4 && list.every((i) => i.complete && i.naturalWidth > 0)));
+  for (const mode of [...modes, ...modes]) { await mode.check({ force: true }); await sleep(750); }
   await page.getByLabel('Intensidade, valor').fill('90'); await page.keyboard.press('Enter');
   await page.getByLabel('Velocidade, valor').fill('80'); await page.keyboard.press('Enter');
   await page.getByLabel('Piscar a cada, valor').fill('4'); await page.keyboard.press('Enter');
@@ -91,10 +96,10 @@ try {
   check('controles de piscada salvos', await page.evaluate(async () => { const { animation: a } = await window.desktop.getSettings(); return a.blinkInterval === 4 && a.blinkSpeed === 80; }));
   await page.getByRole('button', { name: 'Restaurar animação' }).click();
   await sleep(300);
-  check('restaurar animação volta ao padrão e mantém o modo', await page.evaluate(async () => { const { animation: a } = await window.desktop.getSettings(); return a.enabled && a.mode === 'natural' && a.intensity === 100 && a.speed === 100 && a.blinkInterval === 9 && a.blinkSpeed === 100; })
+  check('restaurar animação volta ao padrão e mantém o modo', await page.evaluate(async () => { const { animation: a } = await window.desktop.getSettings(); return a.enabled && a.mode === 'positive' && a.intensity === 100 && a.speed === 100 && a.blinkInterval === 9 && a.blinkSpeed === 100; })
     && (await page.getByLabel('Intensidade, valor').inputValue()) === '50' && await page.getByRole('button', { name: 'Restaurar animação' }).isDisabled());
   const switched = await watching;
-  check('dez modos trocados no ar sem interromper', switched && Math.abs(switched.fps - 30) < 1.5 && switched.changed / switched.frames > 0.8, `${switched?.changed} de ${switched?.frames} a ${switched?.fps} FPS`);
+  check('modos trocados no ar sem interromper', switched && Math.abs(switched.fps - 30) < 1.5 && switched.changed / switched.frames > 0.8, `${switched?.changed} de ${switched?.frames} a ${switched?.fps} FPS`);
   await page.screenshot({ path: path.join(shots, '9-animar.png') });
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].minimize());

@@ -29,6 +29,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 
 const uiRoot = path.join(__dirname, '../ui');
 const nativeRoot = app.isPackaged ? path.join(process.resourcesPath, 'native') : path.join(__dirname, '../native');
+const defaultImageRoot = app.isPackaged ? path.join(process.resourcesPath, 'default-image') : path.join(__dirname, '../../default-image');
 const library = new Library(path.join(dataRoot, 'library'));
 const settingsFile = new JsonFile(path.join(dataRoot, 'settings.json'));
 let settings: Settings;
@@ -206,6 +207,9 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle('app', serve);
     await library.load();
     settings = sanitizeSettings(await settingsFile.read());
+    // Sem a imagem padrão o aplicativo ainda funciona: a falha não pode impedir a abertura.
+    const defaultId = await library.ensureDefault(defaultImageRoot).catch((error: unknown) => { console.error('Imagem padrão indisponível.', error); return null; });
+    if (!settings.selectedId || !library.get(settings.selectedId)) settings.selectedId = defaultId;
     applyTheme();
     registerHandlers();
     createWindow();

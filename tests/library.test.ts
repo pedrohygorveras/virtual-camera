@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Library } from '../storage/library.ts';
-import { DEFAULT_ADJUSTMENTS } from '../storage/validation.ts';
+import { DEFAULT_ADJUSTMENTS, isDefaultImage } from '../storage/validation.ts';
 
 let base: string, root: string, library: Library;
 const image = (width: number, height: number, color: string) => sharp({ create: { width, height, channels: 3, background: color } });
@@ -67,6 +67,40 @@ describe('importação', () => {
     expect(await library.filePath(imported[0]!.id, 'render')).toContain('originals');
     const render = await sharp(await readFile((await library.filePath(imported[1]!.id, 'render'))!)).metadata();
     expect([render.width, render.height]).toEqual([3840, 768]);
+  });
+});
+
+describe('imagem padrão', () => {
+  it('entra sozinha, não duplica, não pode ser excluída e é trocada ao substituir o arquivo', async () => {
+    const folder = file('padrao');
+    await mkdir(folder);
+    await expect(library.ensureDefault(folder)).rejects.toThrow('Nenhuma imagem padrão');
+    await image(60, 40, 'red').png().toFile(path.join(folder, 'avatar.png'));
+    const first = await library.ensureDefault(folder);
+    expect(isDefaultImage(first)).toBe(true);
+    expect(library.get(first)).toMatchObject({ name: 'Avatar padrão', avatar: false });
+    await expect(library.remove(first)).rejects.toThrow('não pode ser excluída');
+    await library.rename(first, 'Meu avatar');
+    await library.setAdjustments(first, { ...DEFAULT_ADJUSTMENTS, zoom: 2 });
+    const other = await reopen();
+    expect(await other.ensureDefault(folder)).toBe(first);
+    expect(other.list()).toHaveLength(1);
+    expect(other.get(first)!.adjustments.zoom).toBe(2);
+
+    await image(50, 50, 'blue').png().toFile(file('minha.png'));
+    const mine = (await other.import([file('minha.png')])).imported[0]!.id;
+    await rm(path.join(folder, 'avatar.png'));
+    await image(80, 40, 'green').jpeg().toFile(path.join(folder, 'novo.jpg'));
+    const second = await other.ensureDefault(folder);
+    expect(second).not.toBe(first);
+    expect(other.list().map((i) => i.id).sort()).toEqual([mine, second].sort());
+    expect(other.get(second)).toMatchObject({ name: 'Meu avatar', width: 80, adjustments: { zoom: 1 } });
+    expect((await readdir(path.join(root, 'originals'))).sort()).toEqual([`${mine}.png`, `${second}.jpg`].sort());
+    expect(await readdir(path.join(root, 'thumbs'))).not.toContain(`${first}.webp`);
+  });
+
+  it('a imagem do projeto é válida', async () => {
+    expect(isDefaultImage(await library.ensureDefault(path.join(import.meta.dirname, '../default-image')))).toBe(true);
   });
 });
 
