@@ -1,0 +1,42 @@
+{
+  "name": "camera-virtual",
+  "productName": "Câmera Virtual",
+  "version": "1.1.2",
+  "description": "Transmite imagens como uma webcam do Windows 11, com animação facial para avatares.",
+  "author": "Câmera Virtual",
+  "private": true,
+  "main": "build/desktop/main.cjs",
+  "scripts": {
+    "build:native": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1",
+    "build:app": "node scripts/build-app.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "npm run build:app && electron .",
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.96.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resedit": "^1.7.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  }
+}

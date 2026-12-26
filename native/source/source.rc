@@ -1,0 +1,24 @@
+#pragma code_page(65001)
+#include <winver.h>
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041604B0"
+    BEGIN
+      VALUE "FileDescription", "Fonte de mídia da Câmera Virtual"
+      VALUE "FileVersion", "1.0.0"
+      VALUE "OriginalFilename", "CameraVirtualSource.dll"
+      VALUE "ProductName", "Câmera Virtual"
+      VALUE "ProductVersion", "1.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0416, 1200
+  END
+END

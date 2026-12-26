@@ -1,0 +1,45 @@
+appId: br.com.cameravirtual.app
+productName: Câmera Virtual
+copyright: Câmera Virtual
+directories:
+  output: build/package
+  buildResources: build
+files:
+  - package.json
+  - build/desktop/**
+  - build/ui/**
+  - "!node_modules/@img/sharp-wasm32/**"
+  - "!**/*.{md,map,ts}"
+asarUnpack:
+  - node_modules/sharp/**
+  - node_modules/@img/**
+extraResources:
+  - from: build/native
+    to: native
+    filter: [camera-host.exe, CameraVirtualSource.dll]
+  # A licença Apache 2.0 exige distribuir estes textos junto com o MediaPipe.
+  - from: node_modules/@mediapipe/tasks-vision
+    to: licenses/mediapipe
+    filter: [LICENSE, NOTICE]
+electronLanguages: [pt-BR, en-US]
+npmRebuild: false
+afterPack: scripts/after-pack.cjs
+publish: null
+win:
+  executableName: CameraVirtual
+  signAndEditExecutable: false
+  icon: build/icon.ico
+  target: [{ target: nsis, arch: [x64] }]
+nsis:
+  artifactName: CameraVirtual-Setup.exe
+  oneClick: false
+  # HKLM e Program Files exigem administrador; o aplicativo em si roda como usuário comum.
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Câmera Virtual
+  installerLanguages: [pt_BR]
+  language: "1046"
+  include: scripts/installer.nsh
+  differentialPackage: false
