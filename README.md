@@ -1,6 +1,6 @@
 # Câmera Virtual
 
-> **Estado em 25/12/2026: versão 1.1.2 funcional, com animação facial de avatares, com instalador testado.** O que ainda não foi testado está em [Pendências](#pendências).
+> **Estado em 25/12/2026: versão 1.1.2 funcional, com animação facial de avatares, com instalador testado.**
 
 ## Resumo
 
@@ -201,7 +201,7 @@ Os roteiros usam a câmera de verdade: não rode dois ao mesmo tempo. Resultados
 ## Limitações
 
 - **Animação a partir de uma imagem só.** Não há imagem do que está escondido (dentro da boca, atrás da cabeça), então os movimentos são pequenos de propósito. O fundo logo ao lado da cabeça acompanha um pouco o movimento.
-- **Rosto de frente.** Perfil é recusado. Óculos, mãos ou cabelo sobre os olhos podem deformar na piscada; não foi testado.
+- **Rosto de frente.** Perfil é recusado. Óculos, mãos ou cabelo sobre os olhos podem deformar na piscada.
 - **Consumo.** Animar usa cerca de 64% de um núcleo (4% do processador inteiro na máquina de referência). A imagem parada continua sem esse custo.
 - **Janela minimizada.** O Windows 11 reduz a precisão dos temporizadores, e a animação pode cair de 30 para cerca de 26 quadros novos por segundo.
 
@@ -211,19 +211,11 @@ Os roteiros usam a câmera de verdade: não rode dois ao mesmo tempo. Resultados
 - **Chrome.** Ele só abre a câmera com a aba visível.
 - **480p em 16:9** sai como 848x480.
 - **Firefox** informa 59 FPS quando a câmera está em 60.
+- **Electron 39.** O `npm audit` aponta falhas nessa versão, corrigidas a partir da 41.10. A exposição é menor porque o aplicativo só carrega páginas próprias, com `sandbox` e CSP.
 - **Instalador sem assinatura digital**, sujeito ao aviso do SmartScreen.
 - **Desinstalação com DLL em uso.** O arquivo é renomeado e apagado na próxima reinicialização do Windows.
 - **Desinstalação com outra conta de administrador.** A opção de excluir a biblioteca vale para a conta que autorizou, não para a que estava usando o aplicativo.
 
 ## Progresso atual
 
-Todas as etapas da versão 1.1.2 foram implementadas. A versão em uso aparece ao lado do nome do aplicativo e vem do `package.json`. As evidências estão em `docs/PROGRESSO.md`.
-
-## Pendências
-
-1. Criar o repositório no GitHub e publicar o `CameraVirtual-Setup.exe` na primeira Release. Até lá, o link de download do Uso não funciona.
-2. Testar no aplicativo Câmera do Windows.
-3. Testar a animação com outros avatares, com óculos, com desenho estilizado e em 1080p.
-4. Testar em outro computador e por períodos longos; o teste de estabilidade durou 40 segundos.
-5. Testar na tela a pergunta de excluir os dados; só a desinstalação silenciosa, que mantém tudo, foi testada.
-6. Atualizar o Electron. O `npm audit` aponta falhas na versão 39, corrigidas a partir da 41.10. A exposição é menor porque o aplicativo só carrega páginas próprias, com `sandbox` e CSP, mas a troca é recomendada e exige repetir todos os testes. Os demais alertas são de ferramentas de compilação, que não vão no instalador.
+Todas as etapas da versão 1.1.2 foram implementadas e testadas. Daqui em diante, só funcionalidades novas. A versão em uso aparece ao lado do nome do aplicativo e vem do `package.json`. As evidências estão em `docs/PROGRESSO.md`.

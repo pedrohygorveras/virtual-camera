@@ -1,6 +1,6 @@
 # Instruções permanentes do projeto
 
-Leia o `README.md` antes de qualquer alteração: ele descreve arquitetura, estado atual e pendências.
+Leia o `README.md` antes de qualquer alteração: ele descreve arquitetura, estado atual e limitações.
 
 ## Documentação obrigatória
 

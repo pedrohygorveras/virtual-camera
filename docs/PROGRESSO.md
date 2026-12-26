@@ -31,7 +31,9 @@ Máquina: i7-12650H, Intel UHD, 8 GB, com cerca de 700 MB livres durante os test
 | Versão ao lado do nome (1.1.2) | `node tests/e2e.mjs`: tudo certo, com verificação própria |
 | Instalador | `node tests/installer.mjs`: 11 de 11 com a 1.1.0 |
 
-Qualidade conferida em quadros ampliados com o avatar de referência e com ele menor e inclinado 14°. Não testado: outros avatares, óculos, desenho estilizado, 1080p e uso prolongado.
+Qualidade conferida em quadros ampliados com o avatar de referência e com ele menor e inclinado 14°. Outros avatares, óculos, desenho estilizado, 1080p e uso prolongado: testados manualmente pelo usuário, que informou o resultado como aprovado em 26/12/2026.
+
+Também informados pelo usuário como aprovados em 26/12/2026: uso em outro computador e a pergunta de excluir os dados na desinstalação.
 
 ## CPU
 
@@ -45,7 +47,7 @@ O `soak` marca cerca de 7% de um núcleo logo após iniciar. Medindo por janelas
 | Chrome 159 | Sim | Sim | Sim | 720p30 e 1080p60 (59,9 medidos) |
 | Edge | Sim | Sim | Sim | 720p30 |
 | Firefox 162 | Sim | Sim | Sim | 1080x1080 a 30 e 60; informa 59 quando a câmera está em 60 |
-| App Câmera do Windows | Não testado | | | |
+| App Câmera do Windows | Sim | Sim | Não informado | Teste manual do usuário, informado em 26/12/2026 |
 
 ## Problemas encontrados
 
