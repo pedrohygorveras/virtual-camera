@@ -64,5 +64,5 @@ Leia o `README.md` antes de qualquer alteração: ele descreve arquitetura, esta
 - Desempenho é requisito: a máquina de referência tem 8 GB de RAM. Não reprocesse imagem que não mudou.
 - Atualizações devem preservar a biblioteca do usuário.
 - Prefira resolver com o que já existe antes de adicionar dependência, e registre o motivo no README.
-- `build/` e `dist/` ficam fora do Git. O instalador é distribuído pelas Releases do GitHub, nunca commitado.
+- `build/` e `dist/` ficam fora do Git. O instalador é distribuído pelas Releases do GitHub, nunca commitado: o usuário não quer o repositório pesado.
 - Git: não execute commit, push ou criação de branch sem pedido explícito.

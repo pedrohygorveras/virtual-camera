@@ -30,7 +30,7 @@ Um aplicativo desktop em português do Brasil que apresenta uma imagem como webc
 
 ## Uso
 
-1. Baixe o `CameraVirtual-Setup.exe` na página de [Releases](../../releases/latest), instale e abra a Câmera Virtual. O instalador não vem no clone do repositório.
+1. Baixe o [CameraVirtual-Setup.exe](https://github.com/pedrohygorveras/virtual-camera/releases/latest/download/CameraVirtual-Setup.exe), instale e abra a Câmera Virtual. Não é preciso clonar o repositório.
 2. Importe uma imagem, ajuste e clique em **Iniciar câmera**.
 3. Para animar um avatar, abra a aba **Animar**, confirme que a imagem é um avatar ou personagem, ligue **Animar rosto** e escolha o modo. A tecla **A** liga e desliga, e **Restaurar animação** volta os controles ao padrão sem mudar o modo.
 4. No programa que vai usar a câmera, escolha **Câmera Virtual (Câmera Virtual do Windows)**.
